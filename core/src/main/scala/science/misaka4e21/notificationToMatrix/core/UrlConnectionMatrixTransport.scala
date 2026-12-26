@@ -27,8 +27,7 @@ final class UrlConnectionMatrixTransport(
         connection.setRequestProperty(name, value)
       }
 
-      request.body.foreach { body =>
-        val bytes = body.getBytes(StandardCharsets.UTF_8)
+      request.bodyBytes.foreach { bytes =>
         connection.setDoOutput(true)
         connection.setFixedLengthStreamingMode(bytes.length)
         val output = connection.getOutputStream

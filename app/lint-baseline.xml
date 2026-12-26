@@ -265,4 +265,37 @@
             column="13"/>
     </issue>
 
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.forwarding_header` appears to be unused"
+        errorLine1="    &lt;string name=&quot;forwarding_header&quot;>Forwarding behavior&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="28"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.auto_redact_title` appears to be unused"
+        errorLine1="    &lt;string name=&quot;auto_redact_title&quot;>Redact messages when source app removes notifications&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="29"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.string.auto_redact_summary` appears to be unused"
+        errorLine1="    &lt;string name=&quot;auto_redact_summary&quot;>Only app-initiated cancellations are redacted. User dismissals, clicks, and clear-all actions are ignored.&lt;/string>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings.xml"
+            line="30"
+            column="13"/>
+    </issue>
+
 </issues>

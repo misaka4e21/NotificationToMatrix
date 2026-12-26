@@ -25,4 +25,12 @@
             app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 
+    <PreferenceCategory app:title="@string/forwarding_header">
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            app:key="auto_redact"
+            app:title="@string/auto_redact_title"
+            app:summary="@string/auto_redact_summary" />
+    </PreferenceCategory>
+
 </PreferenceScreen>

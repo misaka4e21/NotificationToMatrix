@@ -25,4 +25,7 @@
     <string name="notification_access_required">Allow Notification To Matrix access to notifications, then return to this screen.</string>
     <string name="notification_access_unavailable">Unable to open notification access settings.</string>
     <string name="configuration_error">Invalid configuration: %1$s</string>
+    <string name="forwarding_header">Forwarding behavior</string>
+    <string name="auto_redact_title">Redact messages when source app removes notifications</string>
+    <string name="auto_redact_summary">Only app-initiated cancellations are redacted. User dismissals, clicks, and clear-all actions are ignored.</string>
 </resources>

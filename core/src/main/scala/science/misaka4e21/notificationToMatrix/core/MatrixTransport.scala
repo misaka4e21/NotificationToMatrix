@@ -4,7 +4,7 @@ final case class MatrixHttpRequest(
     method: String,
     url: String,
     headers: Map[String, String],
-    body: Option[String] = None
+    bodyBytes: Option[Array[Byte]] = None
 )
 
 final case class MatrixHttpResponse(statusCode: Int, body: String)

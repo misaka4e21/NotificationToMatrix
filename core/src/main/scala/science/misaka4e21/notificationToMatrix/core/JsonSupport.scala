@@ -1,6 +1,6 @@
 package science.misaka4e21.notificationToMatrix.core
 
-private[core] object JsonSupport {
+object JsonSupport {
   private val Backslash = 92.toChar
   private val DoubleQuote = '"'
 

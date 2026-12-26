@@ -25,4 +25,7 @@
     <string name="notification_access_required">请允许 Notification To Matrix 读取通知，然后返回此页面。</string>
     <string name="notification_access_unavailable">无法打开通知使用权设置。</string>
     <string name="configuration_error">配置无效：%1$s</string>
+    <string name="forwarding_header">转发行为</string>
+    <string name="auto_redact_title">源应用移除通知时撤回消息</string>
+    <string name="auto_redact_summary">仅处理源应用主动取消通知的情况，忽略用户点击、划掉和全部清除。</string>
 </resources>

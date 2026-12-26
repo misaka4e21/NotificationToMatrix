@@ -4,7 +4,7 @@
 
 ## 项目目标
 
-Notification To Matrix 是一个 Android 应用，用于监听设备通知并通过 Matrix Client-Server API 将通知文本发送到指定房间。
+Notification To Matrix 是一个 Android 应用，用于监听设备通知并通过 Matrix Client-Server API 将通知文本或图片发送到指定房间。
 
 ## 技术栈与语言约束
 
@@ -31,6 +31,9 @@ Notification To Matrix 是一个 Android 应用，用于监听设备通知并通
 - 实现 HTTPS 传输
 - 解析房间别名和加密状态
 - 格式化通知文本
+- 生成图片消息和编辑事件
+- 管理去重、编辑和撤回账本
+- 执行幂等请求重试
 - 提供可测试的纯逻辑
 
 ### `app`
@@ -42,6 +45,7 @@ Notification To Matrix 是一个 Android 应用，用于监听设备通知并通
 - `ForwardService.scala` 接收通知并提交到工作队列
 - `ForwardPreferences.scala` 读写偏好设置和转发开关
 - `MatrixSender.scala` 为服务提供 Matrix 发送入口
+- `NotificationImageEncoder.scala` 负责缩放和压缩通知位图
 - `SettingsActivity.scala` 配置界面、状态展示和通知使用权引导
 
 `core` 不得反向依赖 `app`。
@@ -60,16 +64,28 @@ Notification To Matrix 是一个 Android 应用，用于监听设备通知并通
 - 正文优先使用 `Notification.EXTRA_BIG_TEXT`
 - 使用有界队列，避免通知洪峰导致内存无限增长
 - 停止转发后丢弃尚未执行或属于旧配置版本的排队任务
+- 使用最多 4 个图片槽位限制排队位图占用的内存
+- 内容指纹相同则跳过重复通知
+- 同一通知 key 的内容变化使用 Matrix `m.replace` 编辑事件
+- 只有 `REASON_APP_CANCEL` 和 `REASON_APP_CANCEL_ALL` 可以触发 redaction
+- 用户点击、划掉通知和全部清除不得触发撤回
+- 用户点击、划掉通知、全部清除以及关闭自动撤回时要清理对应账本映射，避免通知 key 复用时误编辑旧事件
 
 ### Matrix 请求
 
 - 只允许 HTTPS
-- 统一使用 `/_matrix/client/v3` 接口
+- 客户端接口使用 `/_matrix/client/v3`，媒体上传使用 `/_matrix/media/v3`
 - 房间别名通过 `GET /directory/room/{roomAlias}` 解析
 - 发送通过 `PUT /rooms/{roomId}/send/m.room.message/{txnId}` 完成
 - 发送前检查 `/rooms/{roomId}/state/m.room.encryption`
 - 房间加密状态检查必须采用失败即拒绝策略
 - 加密房间、无法确认加密状态的房间以及非 HTTPS 地址都不得发送消息
+- 图片通过 `POST /_matrix/media/v3/upload` 上传后发送 `m.image`
+- 图片上传失败且存在正文时，可以回退为文本消息
+- 编辑事件使用 `m.relates_to` 和 `m.new_content`
+- 撤回通过 `PUT /rooms/{roomId}/redact/{eventId}/{txnId}` 完成
+- 网络错误、408、429 和 5xx 可以重试，重试发送时必须复用同一个 `txnId`
+- 401、403、404、413 等客户端错误不得重试
 - 错误返回使用 `Either[String, Unit]` 或 `Either[String, T]`，不要通过异常把用户输入或网络错误传播到界面
 
 ### 安全与隐私
@@ -80,6 +96,9 @@ Notification To Matrix 是一个 Android 应用，用于监听设备通知并通
 - 不得把 Access Token 写入资源文件、测试夹具或仓库
 - 保持 `android:allowBackup` 对应的 SharedPreferences 排除规则有效
 - 修改通知内容处理逻辑时，避免把敏感通知内容扩散到日志、崩溃信息或外部存储
+- 账本只能持久化内容 SHA-256 指纹、Matrix 事件 ID 和更新时间，不得持久化通知原文
+- 账本键必须包含配置和转发代次，防止配置切换后编辑或撤回错误房间中的事件
+- 账本保留时间 24 小时，最多 512 条，新增持久化状态时遵守同等界限
 
 ### Android 兼容性
 
@@ -113,13 +132,16 @@ Notification To Matrix 是一个 Android 应用，用于监听设备通知并通
 - 加密房间检查保持失败即拒绝
 - 日志不包含令牌和通知正文
 - 房间输入、Home Server URL 和 HTTP 错误的提示可理解
+- 去重、编辑、撤回、图片和重试行为有对应单元测试
 - 中英文资源同步更新
 - 完成对应 Gradle 验证命令
 
 ## 已知限制
 
 - 不支持端到端加密房间
-- 不转发媒体、文件、通知按钮或操作
-- 不对通知撤回、编辑或重复消息做处理
-- 429 限流和网络错误不会自动重试
+- 图片仅支持 `Notification.EXTRA_PICTURE` 位图，最长边 1600 像素，JPEG 不超过 5 MB
+- 不转发音频、任意文件附件或通知按钮
+- 撤回仅处理源应用主动取消通知，用户交互不会触发
+- 编辑和撤回依赖 24 小时本地账本，失效后按新消息处理
+- 重试不会解析 `Retry-After` 响应头
 - 应用依赖系统通知监听服务，不提供常驻前台通知
