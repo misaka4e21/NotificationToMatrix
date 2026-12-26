@@ -1,38 +1,114 @@
 package science.misaka4e21.notificationToMatrix
 
-import android.app.{Notification, NotificationChannel, NotificationManager, Service}
-import android.content.{ComponentName, Intent}
-import android.content.pm.ServiceInfo
-import android.os.{Binder, Build, Bundle, IBinder}
+import android.app.Notification
+import android.os.Bundle
 import android.service.notification.{NotificationListenerService, StatusBarNotification}
 import android.util.Log
-import androidx.core.app.{NotificationCompat, ServiceCompat}
-import androidx.preference.PreferenceManager
+import science.misaka4e21.notificationToMatrix.core.{MatrixConfig, NotificationFormatter}
+
+import java.util.concurrent.{
+  ArrayBlockingQueue,
+  RejectedExecutionException,
+  ThreadFactory,
+  ThreadPoolExecutor,
+  TimeUnit
+}
 
 class ForwardService extends NotificationListenerService {
-  private def sendMsg(text: String): Unit = {
-    Log.d("matrix", text)
-    val preferences = PreferenceManager.getDefaultSharedPreferences(getApplicationContext)
-    val accessToken = preferences.getString("access_token", "")
-    val hostname = preferences.getString("hostname", "")
-    val roomid = preferences.getString("room", "")
-    new MatrixSender(accessToken, hostname, roomid).sendMsg(text)
-  }
+  private val executor = new ThreadPoolExecutor(
+    1,
+    1,
+    0L,
+    TimeUnit.MILLISECONDS,
+    new ArrayBlockingQueue[Runnable](32),
+    new ThreadFactory {
+      override def newThread(runnable: Runnable): Thread = {
+        val thread = new Thread(runnable, "matrix-forwarder")
+        thread.setDaemon(false)
+        thread
+      }
+    }
+  )
+
+  private val senderLock = new AnyRef
+  private var cachedSender: Option[(MatrixConfig, MatrixSender)] = None
+
   override def onNotificationPosted(sbn: StatusBarNotification): Unit = {
-    Log.d("matrix", "sb")
-    if (!"science.misaka4e21.notificationToMatrix".equals(sbn.getPackageName)) {
-      val title = sbn.getNotification.extras.getString(Notification.EXTRA_TITLE)
-      val text = sbn.getNotification.extras.getString(Notification.EXTRA_TEXT)
-      sendMsg("%s\n%s".format(title, text))
+    if (sbn == null || sbn.getPackageName == getPackageName) return
+    if (!ForwardPreferences.isEnabled(this)) return
+
+    val notification = sbn.getNotification
+    if (notification == null) return
+    if ((notification.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return
+
+    val extras = notification.extras
+    val message = NotificationFormatter.format(
+      extra(extras, Notification.EXTRA_TITLE),
+      extra(extras, Notification.EXTRA_TEXT),
+      extra(extras, Notification.EXTRA_BIG_TEXT)
+    )
+
+    message.foreach { text =>
+      val expectedGeneration = ForwardPreferences.generation(this)
+      try {
+        executor.execute(new Runnable {
+          override def run(): Unit = forward(text, expectedGeneration)
+        })
+      } catch {
+        case _: RejectedExecutionException =>
+          Log.w(ForwardService.Tag, "Notification queue is full; dropping message.")
+      }
     }
   }
 
-  override def onNotificationRemoved(sbn: StatusBarNotification): Unit = {
-    Log.d("matrix", sbn.toString)
-    if ("science.misaka4e21.notificationToMatrix".equals(sbn.getPackageName)) {
-      val intent = new Intent(getApplicationContext, classOf[ForwardService])
-      intent.setAction("STOP")
-      startService(intent)
+  override def onListenerConnected(): Unit = {
+    Log.i(ForwardService.Tag, "Notification listener connected.")
+  }
+
+  override def onListenerDisconnected(): Unit = {
+    Log.w(ForwardService.Tag, "Notification listener disconnected.")
+  }
+
+  override def onDestroy(): Unit = {
+    executor.shutdownNow()
+    super.onDestroy()
+  }
+
+  private def forward(text: String, expectedGeneration: Long): Unit = {
+    if (!ForwardPreferences.isEnabled(this)) return
+    if (ForwardPreferences.generation(this) != expectedGeneration) return
+
+    ForwardPreferences.loadConfig(this) match {
+      case Left(error) =>
+        Log.w(ForwardService.Tag, "Skipping notification: " + error)
+      case Right(config) =>
+        senderFor(config).sendMsg(text) match {
+          case Right(_) =>
+            Log.i(ForwardService.Tag, "Notification forwarded.")
+          case Left(error) =>
+            Log.w(ForwardService.Tag, "Notification forwarding failed: " + error)
+        }
     }
   }
+
+  private def senderFor(config: MatrixConfig): MatrixSender =
+    senderLock.synchronized {
+      cachedSender match {
+        case Some((cachedConfig, sender)) if cachedConfig == config =>
+          sender
+        case _ =>
+          val sender = new MatrixSender(config)
+          cachedSender = Some((config, sender))
+          sender
+      }
+    }
+
+  private def extra(extras: Bundle, key: String): Option[String] = {
+    if (extras == null) None
+    else Option(extras.getCharSequence(key)).map(_.toString)
+  }
+}
+
+private object ForwardService {
+  val Tag = "NotificationToMatrix"
 }

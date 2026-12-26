@@ -1,16 +1,28 @@
 <resources>
     <string name="app_name">Notification To Matrix</string>
-    <string name="title_activity_settings">SettingsActivity</string>
+    <string name="title_activity_settings">Notification To Matrix</string>
+    <string name="service_label">Notification forwarding listener</string>
 
-    <!-- Preference Titles -->
-    <string name="room_header">Room</string>
-    <string name="account_header">Account</string>
+    <string name="account_header">Matrix account</string>
+    <string name="room_header">Target room</string>
 
-    <!-- Accounts Preferences -->
-    <string name="hostname_title">Home Server</string>
-    <string name="access_token_title">Access Token</string>
+    <string name="hostname_title">Home server URL</string>
+    <string name="hostname_summary">Example: matrix.example.org or https://matrix.example.org</string>
+    <string name="access_token_title">Access token</string>
+    <string name="access_token_summary">Token of the account that will send messages. Stored in app-private preferences.</string>
+    <string name="room_title">Room ID or alias</string>
+    <string name="room_summary">Preferred: !AbCdEf:example.org. Plain text is treated as the local part of a room ID on the home server.</string>
 
-    <!-- Room Preferences -->
-    <string name="room_title">Room</string>
-    <string name="room_summary">For "!Ro0M:home.server.example.org", type "Ro0M"</string>
+    <string name="start_forwarding">Start forwarding</string>
+    <string name="stop_forwarding">Stop forwarding</string>
+    <string name="status_format">Notification access: %1$s\nForwarding: %2$s</string>
+    <string name="access_granted">granted</string>
+    <string name="access_missing">not granted</string>
+    <string name="forwarding_enabled">enabled</string>
+    <string name="forwarding_disabled">stopped</string>
+    <string name="forwarding_started">Forwarding enabled</string>
+    <string name="forwarding_stopped">Forwarding stopped</string>
+    <string name="notification_access_required">Allow Notification To Matrix access to notifications, then return to this screen.</string>
+    <string name="notification_access_unavailable">Unable to open notification access settings.</string>
+    <string name="configuration_error">Invalid configuration: %1$s</string>
 </resources>

@@ -4,22 +4,25 @@
     <PreferenceCategory app:title="@string/account_header">
 
         <EditTextPreference
+            android:inputType="textUri"
             app:key="hostname"
             app:title="@string/hostname_title"
+            app:summary="@string/hostname_summary"
             app:useSimpleSummaryProvider="true" />
         <EditTextPreference
             android:inputType="textPassword"
-            android:key="access_token"
-            android:title="@string/access_token_title" />
-
+            app:key="access_token"
+            app:title="@string/access_token_title"
+            app:summary="@string/access_token_summary" />
     </PreferenceCategory>
 
     <PreferenceCategory app:title="@string/room_header">
         <EditTextPreference
-            android:key="room"
-            app:useSimpleSummaryProvider="true"
-            android:title="@string/room_title"
-            app:summary="@string/room_summary" />
+            android:inputType="text"
+            app:key="room"
+            app:title="@string/room_title"
+            app:summary="@string/room_summary"
+            app:useSimpleSummaryProvider="true" />
     </PreferenceCategory>
 
 </PreferenceScreen>

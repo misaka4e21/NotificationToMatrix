@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">Notification To Matrix</string>
+    <string name="title_activity_settings">Notification To Matrix</string>
+    <string name="service_label">通知转发监听服务</string>
+
+    <string name="account_header">Matrix 账户</string>
+    <string name="room_header">目标房间</string>
+
+    <string name="hostname_title">Home Server 地址</string>
+    <string name="hostname_summary">例如 matrix.example.org 或 https://matrix.example.org</string>
+    <string name="access_token_title">Access Token</string>
+    <string name="access_token_summary">用于发送消息的账户令牌，保存在应用私有偏好设置中。</string>
+    <string name="room_title">房间 ID 或别名</string>
+    <string name="room_summary">推荐填写 !AbCdEf:example.org。仅填写名称时，将按 Home Server 域名补全房间 ID。</string>
+
+    <string name="start_forwarding">开始转发</string>
+    <string name="stop_forwarding">停止转发</string>
+    <string name="status_format">通知使用权：%1$s\n转发状态：%2$s</string>
+    <string name="access_granted">已授予</string>
+    <string name="access_missing">未授予</string>
+    <string name="forwarding_enabled">已开启</string>
+    <string name="forwarding_disabled">已停止</string>
+    <string name="forwarding_started">转发已开启</string>
+    <string name="forwarding_stopped">转发已停止</string>
+    <string name="notification_access_required">请允许 Notification To Matrix 读取通知，然后返回此页面。</string>
+    <string name="notification_access_unavailable">无法打开通知使用权设置。</string>
+    <string name="configuration_error">配置无效：%1$s</string>
+</resources>

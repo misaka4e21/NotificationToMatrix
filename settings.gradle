@@ -21,3 +21,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Notification To Matrix"
 include ':app'
+include ':core'

@@ -1,0 +1,22 @@
+plugins {
+    id 'scala'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
+}
+
+dependencies {
+    implementation libs.scala.library
+    testImplementation libs.junit
+}
+
+tasks.withType(ScalaCompile).configureEach {
+    scalaCompileOptions.additionalParameters = [
+        '-deprecation',
+        '-feature',
+        '-unchecked',
+        '-encoding', 'UTF-8'
+    ]
+}

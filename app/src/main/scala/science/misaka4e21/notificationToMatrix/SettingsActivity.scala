@@ -1,21 +1,17 @@
 package science.misaka4e21.notificationToMatrix
 
-import android.app.NotificationManager
-import android.content.{ComponentName, Context, Intent, ServiceConnection}
-import android.os.{Bundle, IBinder}
-import android.util.Log
+import android.content.{ActivityNotFoundException, Intent}
+import android.os.Bundle
+import android.provider.Settings
 import android.view.View
-import android.view.View.OnClickListener
-import android.widget.Button
-import androidx.activity.result.contract.ActivityResultContract
-import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
+import android.widget.{Button, TextView, Toast}
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.content.ContextCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.preference.PreferenceFragmentCompat
 
-
-
 private object SettingsActivity {
+  val PendingEnableKey = "pending_enable_after_settings"
+
   class SettingsFragment extends PreferenceFragmentCompat {
     override def onCreatePreferences(savedInstanceState: Bundle, rootKey: String): Unit = {
       setPreferencesFromResource(R.xml.root_preferences, rootKey)
@@ -24,69 +20,104 @@ private object SettingsActivity {
 }
 
 class SettingsActivity extends AppCompatActivity {
-  private val connection = new ServiceConnection {
-    override def onServiceConnected(componentName: ComponentName, iBinder: IBinder): Unit = ()
-
-    override def onServiceDisconnected(componentName: ComponentName): Unit = {
-      isRunning = false
-      val button = findViewById(R.id.btnStart).asInstanceOf[Button]
-      button.setText("Start")
-    }
-  }
-  private var isRunning = false
-  // Register the permissions callback, which handles the user's response to the
-  // system permissions dialog. Save the return value, an instance of
-  // ActivityResultLauncher, as an instance variable.
-  private val requestPermissionLauncher = registerForActivityResult(new RequestPermission().asInstanceOf[ActivityResultContract[String, Boolean]],
-    (isGranted: Boolean) => {
-    ()
-  })
+  private var startButton: Button = _
+  private var statusView: TextView = _
+  private var pendingEnableAfterSettings = false
 
   override protected def onCreate(savedInstanceState: Bundle): Unit = {
     super.onCreate(savedInstanceState)
+    if (savedInstanceState != null) {
+      pendingEnableAfterSettings =
+        savedInstanceState.getBoolean(SettingsActivity.PendingEnableKey, false)
+    }
     setContentView(R.layout.settings_activity)
-    if (savedInstanceState == null) getSupportFragmentManager.beginTransaction.replace(R.id.settings, new SettingsActivity.SettingsFragment).commit
-    val actionBar = getSupportActionBar
-    if (actionBar != null) actionBar.setDisplayHomeAsUpEnabled(true)
 
-    val button = findViewById(R.id.btnStart).asInstanceOf[Button]
-    button.setOnClickListener(new OnClickListener {
+    startButton = findViewById(R.id.btnStart).asInstanceOf[Button]
+    statusView = findViewById(R.id.statusText).asInstanceOf[TextView]
+
+    if (savedInstanceState == null) {
+      getSupportFragmentManager
+        .beginTransaction()
+        .replace(R.id.settings, new SettingsActivity.SettingsFragment)
+        .commit()
+    }
+
+    startButton.setOnClickListener(new View.OnClickListener {
       override def onClick(view: View): Unit = {
-        val appContext = getApplicationContext
-        val intent = new Intent(appContext, classOf[ForwardService])
-        if (!isRunning) {
-          intent.setAction("START")
-          val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE).asInstanceOf[NotificationManager]
-          if (!notificationManager.isNotificationListenerAccessGranted(new ComponentName(
-            appContext, classOf[ForwardService]
-          ))) {
-            startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"))
-            requestPermissionLauncher.launch(android.Manifest.permission.INTERNET)
-            requestPermissionLauncher.launch(android.Manifest.permission.ACCESS_NETWORK_STATE)
-            requestPermissionLauncher.launch(android.Manifest.permission.FOREGROUND_SERVICE)
-            requestPermissionLauncher.launch(android.Manifest.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING)
-            requestPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-            requestPermissionLauncher.launch(android.Manifest.permission.BIND_NOTIFICATION_LISTENER_SERVICE)
-          }
-          appContext.startService(intent)
-          button.setText("Stop")
-          isRunning = true
-        } else {
-          intent.setAction("STOP")
-          appContext.stopService(intent)
-          button.setText("Start")
-          isRunning = false
-        }
+        if (ForwardPreferences.isEnabled(SettingsActivity.this)) stopForwarding()
+        else startForwarding()
       }
     })
   }
 
-  override protected def onNewIntent(intent: Intent): Unit = {
-    val action = intent.getAction
-    if (action != null && action.equals("STOP")) {
-      val button = findViewById(R.id.btnStart).asInstanceOf[Button]
-      isRunning = false
-      button.setText("Start")
+  override protected def onSaveInstanceState(outState: Bundle): Unit = {
+    outState.putBoolean(SettingsActivity.PendingEnableKey, pendingEnableAfterSettings)
+    super.onSaveInstanceState(outState)
+  }
+
+  override protected def onResume(): Unit = {
+    super.onResume()
+    if (pendingEnableAfterSettings) {
+      pendingEnableAfterSettings = false
+      if (hasNotificationAccess) {
+        ForwardPreferences.setEnabled(this, true)
+        Toast.makeText(this, R.string.forwarding_started, Toast.LENGTH_SHORT).show()
+      }
+    }
+    refreshUi()
+  }
+
+  private def startForwarding(): Unit = {
+    ForwardPreferences.loadConfig(this) match {
+      case Left(error) =>
+        val message = getString(R.string.configuration_error).format(error)
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+      case Right(_) if !hasNotificationAccess =>
+        pendingEnableAfterSettings = true
+        Toast.makeText(this, R.string.notification_access_required, Toast.LENGTH_LONG).show()
+        openNotificationAccessSettings()
+      case Right(_) =>
+        ForwardPreferences.setEnabled(this, true)
+        Toast.makeText(this, R.string.forwarding_started, Toast.LENGTH_SHORT).show()
+        refreshUi()
+    }
+  }
+
+  private def stopForwarding(): Unit = {
+    ForwardPreferences.setEnabled(this, false)
+    Toast.makeText(this, R.string.forwarding_stopped, Toast.LENGTH_SHORT).show()
+    refreshUi()
+  }
+
+  private def refreshUi(): Unit = {
+    val enabled = ForwardPreferences.isEnabled(this)
+    startButton.setText(
+      if (enabled) R.string.stop_forwarding else R.string.start_forwarding
+    )
+
+    val access = getString(
+      if (hasNotificationAccess) R.string.access_granted else R.string.access_missing
+    )
+    val forwarding = getString(
+      if (enabled) R.string.forwarding_enabled else R.string.forwarding_disabled
+    )
+    statusView.setText(getString(R.string.status_format).format(access, forwarding))
+  }
+
+  private def hasNotificationAccess: Boolean =
+    NotificationManagerCompat
+      .getEnabledListenerPackages(this)
+      .contains(getPackageName)
+
+  private def openNotificationAccessSettings(): Unit = {
+    try {
+      startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+    } catch {
+      case _: ActivityNotFoundException =>
+        pendingEnableAfterSettings = false
+        Toast
+          .makeText(this, R.string.notification_access_unavailable, Toast.LENGTH_LONG)
+          .show()
     }
   }
 }
