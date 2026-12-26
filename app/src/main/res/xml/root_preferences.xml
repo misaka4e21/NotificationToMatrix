@@ -1,0 +1,25 @@
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory app:title="@string/account_header">
+
+        <EditTextPreference
+            app:key="hostname"
+            app:title="@string/hostname_title"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            android:inputType="textPassword"
+            android:key="access_token"
+            android:title="@string/access_token_title" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="@string/room_header">
+        <EditTextPreference
+            android:key="room"
+            app:useSimpleSummaryProvider="true"
+            android:title="@string/room_title"
+            app:summary="@string/room_summary" />
+    </PreferenceCategory>
+
+</PreferenceScreen>

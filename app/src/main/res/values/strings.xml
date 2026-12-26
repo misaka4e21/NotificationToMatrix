@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">Notification To Matrix</string>
+    <string name="title_activity_settings">SettingsActivity</string>
+
+    <!-- Preference Titles -->
+    <string name="room_header">Room</string>
+    <string name="account_header">Account</string>
+
+    <!-- Accounts Preferences -->
+    <string name="hostname_title">Home Server</string>
+    <string name="access_token_title">Access Token</string>
+
+    <!-- Room Preferences -->
+    <string name="room_title">Room</string>
+    <string name="room_summary">For "!Ro0M:home.server.example.org", type "Ro0M"</string>
+</resources>

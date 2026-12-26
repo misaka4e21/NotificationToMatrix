@@ -1,0 +1,31 @@
+[versions]
+agp = "8.7.2"
+kotlin = "1.9.24"
+coreKtx = "1.15.0"
+junit = "4.13.2"
+junitVersion = "1.2.1"
+espressoCore = "3.6.1"
+appcompat = "1.7.0"
+material = "1.10.0"
+preference = "1.2.1"
+scalaAndroidPlugin = "24.1019.1546"
+scalaLibrary = "2.13.15"
+scalaLibraryVersion = "2.13.15"
+
+[libraries]
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
+androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
+androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
+material = { group = "com.google.android.material", name = "material", version.ref = "material" }
+scala-android-plugin = { module = "com.soundcorset:scala-android-plugin", version.ref = "scalaAndroidPlugin" }
+scala-library = { module = "org.scala-lang:scala-library", version.ref = "scalaLibrary" }
+trixnity-client = { module = "net.folivo:trixnity-client", version = "4.10.0" }
+androidx-preference = { group = "androidx.preference", name = "preference", version.ref = "preference" }
+scala-lang-scala-library = { group = "org.scala-lang", name = "scala-library", version.ref = "scalaLibraryVersion" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+
